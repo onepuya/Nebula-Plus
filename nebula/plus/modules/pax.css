@@ -2,8 +2,11 @@
    Always-visible box in the tab sidebar (above clock/media dock):
    exact muse.ai avatar, usage, last message, working indicator.
    Click opens a right-side sidebar panel (no centered popup, no
-   backdrop) with the full muse.ai chat: transparent glass so Zen's
-   own glass shows through, Meem everywhere in Pax chrome. */
+   backdrop, NO overlay): in-flow flex sibling after the tab content
+   (#zen-tabbox-wrapper), so the web area shrinks beside it like a
+   Chrome side panel. Fixed-overlay styles below are only the
+   fallback when that container is not found. Transparent glass so
+   Zen's own glass shows through, Meem everywhere in Pax chrome. */
 
 /* Meem, bundled (Puya's files); system Meem wins if installed */
 @font-face {
@@ -396,5 +399,42 @@
     width: 8px;
     cursor: ew-resize;
     z-index: 2;
+  }
+}
+
+/* ---- in-flow mode: beside the tab, pushing layout (not overlay) ---- */
+#nplus-pax[data-pax-inflow="true"] {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  flex: none;
+  align-self: stretch;
+  width: 0;
+  margin: 8px 0 8px 0;
+  opacity: 0;
+  translate: none;
+  transition:
+    width 0.5s var(--nplus-ease-spring),
+    margin 0.5s var(--nplus-ease-spring),
+    opacity 0.24s ease;
+
+  &[open] {
+    width: min(var(--pax-panel-w), 70vw);
+    margin: 8px 8px 8px 0;
+    opacity: 1;
+  }
+
+  /* no width animation while drag-resizing: content reflows live */
+  &[data-resizing="true"] {
+    transition: none;
+  }
+
+  /* inner content keeps full width while the panel animates, clipped
+     by overflow:hidden instead of squishing */
+  .pax-head,
+  .pax-body {
+    min-width: min(var(--pax-panel-w), 70vw);
   }
 }

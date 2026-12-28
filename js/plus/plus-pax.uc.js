@@ -10,8 +10,13 @@
 //   avatar + status dot only. It sits above the clock / media dock, not
 //   buried under them.
 // - Clicking the box (or Ctrl+Shift+P) opens a right-side sidebar panel
-//   (Puya's decision 2026-12-28, no centered popup, no backdrop): it
-//   slides in from the right edge with spring easing, transparent glass
+//   (Puya's decision 2026-12-28, no centered popup, no backdrop, and
+//   NO overlay: like Chrome side panels it sits beside the tab and
+//   shrinks the web content area). It is inserted in-flow as a flex
+//   sibling after #zen-tabbox-wrapper; opening animates its width so
+//   the tab smoothly narrows. If that container is missing/not a
+//   horizontal flex row at runtime it falls back to a fixed overlay
+//   so it never breaks. Transparent glass
 //   (backdrop blur, no solid fill) so Zen's own glass shows through,
 //   Meem font in the panel chrome. Drag its left edge to resize
 //   (nplus-pax-panel-w, 320-900). Esc / close button / the box again
@@ -341,7 +346,7 @@
         NP.html("div", { class: "pax-body" }),
         NP.html("div", { class: "pax-resize", title: "Drag to resize" }),
       ]);
-      document.body.append(this.panel);
+      this.mountPanel();
       this.body = this.panel.querySelector(".pax-body");
       for (const icon of document.querySelectorAll(
         "#nplus-pax-row .nplus-pax-status-icon, #nplus-pax .nplus-pax-status-icon"))
@@ -551,8 +556,37 @@
       if (changed) this.render();
     },
 
+    // In-flow mount: panel becomes a flex sibling AFTER the tab
+    // content (#zen-tabbox-wrapper in Zen, #tabbrowser-tabbox /
+    // #appcontent in stock Firefox), so opening it shrinks the web
+    // area instead of overlaying it (Chrome side-panel behavior).
+    // Only when the parent is a horizontal row (hbox / flex-row);
+    // otherwise fall back to the fixed overlay in pax.css.
+    mountPanel() {
+      if (this.panel.dataset.paxInflow === "true" && this.panel.isConnected) return;
+      const anchor = document.getElementById("zen-tabbox-wrapper") ||
+        document.getElementById("tabbrowser-tabbox") ||
+        document.getElementById("appcontent");
+      const parent = anchor?.parentElement;
+      if (anchor && parent) {
+        const cs = getComputedStyle(parent);
+        const horizontal = parent.localName === "hbox" ||
+          (cs.display.includes("flex") && cs.flexDirection.startsWith("row")) ||
+          cs.display === "-moz-box";
+        if (horizontal) {
+          anchor.style.minWidth = "0"; // let the tab area actually shrink
+          anchor.after(this.panel);
+          this.panel.dataset.paxInflow = "true";
+          return;
+        }
+      }
+      delete this.panel.dataset.paxInflow;
+      document.body.append(this.panel); // fallback: fixed overlay
+    },
+
     open() {
       if (!NP.prefs.get("nplus-pax")) return;
+      this.mountPanel(); // retry in-flow mount if Zen rebuilt the DOM
       this.ensureBrowser();
       this.panel.hidden = false;
       this.panel.getBoundingClientRect(); // flush, so the spring runs
@@ -569,10 +603,10 @@
       this.box.removeAttribute("open");
       setTimeout(() => {
         if (!this.panel.hasAttribute("open")) this.panel.hidden = true;
-      }, 420);
+      }, 520);
       this.poll(); // refresh box with whatever just happened
       // panel closing: header video pauses once hidden
-      setTimeout(() => this.syncPlayback(), 440);
+      setTimeout(() => this.syncPlayback(), 540);
     },
 
     toggle() {
@@ -610,9 +644,11 @@
     dragResize(handle) {
       handle.addEventListener("mousedown", (e) => {
         e.preventDefault();
+        this.panel.dataset.resizing = "true";
         const right = this.panel.getBoundingClientRect().right;
         const move = (ev) => this.applySize(right - ev.clientX);
         const up = () => {
+          delete this.panel.dataset.resizing;
           window.removeEventListener("mousemove", move, true);
           window.removeEventListener("mouseup", up, true);
           NP.prefs.set("nplus-pax-panel-w",

@@ -4,7 +4,9 @@ Pax (Muse, muse.ai) living inside your Zen Browser — redesigned
 2026-12-28 per your direction: **browser-only, Pax Desktop dropped.**
 Instead of the Gemini thing, the left sidebar always carries a dedicated
 Pax box; clicking it opens a right-side glass sidebar panel with the
-full chat (changed 2026-12-28: no centered popup anymore).
+full chat (changed 2026-12-28: no centered popup, and no overlay —
+the panel sits beside the tab and shrinks the web area, Chrome
+side-panel style).
 
 ## What you got
 
@@ -15,7 +17,12 @@ full chat (changed 2026-12-28: no centered popup anymore).
   last-message preview (2 lines), and a «در حال کار…» indicator when a
   task/stream is running. Collapsed sidebar → avatar + dot only.
 - **Right-side chat panel**: click the box or **Ctrl+Shift+P** (every
-  Ctrl+Alt letter was taken) → a sidebar panel slides in from the right
+  Ctrl+Alt letter was taken) → a sidebar panel opens beside the tab:
+  it is inserted in-flow after `#zen-tabbox-wrapper`, its width
+  animates 0 → `nplus-pax-panel-w`, and the web content area shrinks
+  to make room (never overlays the page). If that container is
+  missing or not a horizontal flex row, it falls back to a fixed
+  right overlay so it never breaks.
   edge (`--nplus-ease-spring`), full height with 8px margin/radius,
   default 480px wide, **transparent colorless glass** (backdrop blur +
   saturate, no solid fill) so Zen's own glass shows through, **Meem**
