@@ -88,6 +88,7 @@
     { t: "Remix: back to the original site", k: "ریمیکس برگردون اصلی remix undo original", icon: ICON("sparkles"), run: () => NP.remix?.off() },
     { t: "Send to phone (Rubika)", k: "کرم چاله بفرست گوشی روبیکا wormhole phone send", icon: ICON("share"), run: () => NP.wormhole?.sendCurrent() },
     { t: "Tab galaxy", k: "کهکشان تب ها نقشه galaxy map overview", icon: ICON("selectable/planet"), run: () => NP.galaxy?.open() },
+    { t: "Pax (Muse)", k: "پکس میوز دستیار من چت pax muse chat sidebar", icon: ICON("sparkles"), run: () => NP.pax?.toggle() },
     { t: "Assistant", k: "دستیار هوش مصنوعی جمنای ai assistant gemini chat", icon: ICON("sparkles"), run: () => NP.assistant?.open() },
     { t: "Summarize this page", k: "خلاصه صفحه summarize", icon: ICON("reader-mode"), run: () => NP.assistant?.run("summary") },
     { t: "Translate to Persian", k: "ترجمه فارسی translate persian", icon: ICON("translations"), run: () => NP.assistant?.run("fa") },

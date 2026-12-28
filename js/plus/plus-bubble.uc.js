@@ -190,6 +190,7 @@
         { id: "search", icon: I.search, label: "جستجو" },
         { id: "copy", icon: I.copy, label: "کپی" },
       ];
+      if (NP.pax) buttons.push({ id: "pax", icon: I.explain, label: "از Pax بپرس" });
       if (NP.words) buttons.push({ id: "word", icon: I.word, label: "لغت" });
       if (NP.wormhole) buttons.push({ id: "phone", icon: I.phone, label: "گوشی" });
       if (NP.watch) buttons.push({ id: "watch", icon: I.watch, label: "زیر نظر" });
@@ -214,6 +215,9 @@
           gBrowser.selectedTab = gBrowser.addTab(url, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(), relatedToCurrent: true });
           return;
         }
+        case "pax":
+          NP.pax?.ask(d.text, d.url, d.title);
+          return;
         case "word":
           NP.words?.add(d.text, d.ctx, d.url);
           return;

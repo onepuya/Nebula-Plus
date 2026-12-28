@@ -892,6 +892,20 @@
   },
   {
     "type": "checkbox",
+    "property": "nplus-pax",
+    "label": "Pax box in the sidebar: avatar, usage & last message; click for the big Muse (muse.ai) chat popup (Ctrl+Shift+P)",
+    "margin": "12px 0",
+    "defaultValue": true
+  },
+  {
+    "type": "checkbox",
+    "property": "nplus-pax-anim",
+    "label": "Animate Pax's avatar in the sidebar box (local MP4 states; off = still image)",
+    "margin": "12px 0",
+    "defaultValue": true
+  },
+  {
+    "type": "checkbox",
     "property": "nplus-clock",
     "label": "Clock in the sidebar",
     "margin": "12px 0"

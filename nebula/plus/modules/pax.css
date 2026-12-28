@@ -1,0 +1,398 @@
+/* ---------------- Pax box + big chat popup ----------------
+   Always-visible box in the tab sidebar (above clock/media dock):
+   exact muse.ai avatar, usage, last message, working indicator.
+   Click opens a big centered glass popup with the full muse.ai chat.
+   Same glass language as assistant.css, accent nudged violet. */
+
+/* ---- sidebar box ---- */
+#nplus-pax-row {
+  --pax-accent: color-mix(in oklch, var(--nplus-accent) 55%, #8b7bff);
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 8px 4px;
+  padding: 10px;
+  border-radius: 16px;
+  cursor: pointer;
+  user-select: none;
+  -moz-window-dragging: no-drag;
+  background: light-dark(rgb(0 0 0 / 4%), rgb(255 255 255 / 5%));
+  box-shadow: inset 0 0 0 0.5px light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 9%));
+  transition: background-color 0.2s ease, box-shadow 0.25s ease, scale 0.25s var(--nplus-ease-spring);
+  animation: nplus-lyrics-in 0.6s var(--nplus-ease-out) both;
+
+  &:hover,
+  &[open] {
+    background: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 9%));
+    box-shadow: inset 0 0 0 0.5px light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 13%)),
+      0 8px 28px -12px var(--pax-accent);
+  }
+
+  &:active {
+    scale: 0.98;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  .nplus-pax-avatar-wrap {
+    position: relative;
+    flex: none;
+  }
+
+  .nplus-pax-avatar {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 16%)),
+      0 4px 14px -6px var(--pax-accent);
+
+    svg,
+    img,
+    video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* real avatar MP4 over the still poster, crossfaded on state change */
+    .pax-avatar-still,
+    .pax-avatar-video {
+      position: absolute;
+      inset: 0;
+    }
+
+    .pax-avatar-video {
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .pax-avatar-video.on {
+      opacity: 1;
+    }
+  }
+
+  .nplus-pax-dot {
+    position: absolute;
+    right: 0;
+    bottom: 1px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgb(52 199 123);
+    box-shadow: 0 0 0 2px light-dark(rgb(248 248 251), rgb(24 24 32)), 0 0 8px rgb(52 199 123 / 80%);
+  }
+
+  &[busy] .nplus-pax-dot {
+    background: rgb(255 176 32);
+    box-shadow: 0 0 0 2px light-dark(rgb(248 248 251), rgb(24 24 32)), 0 0 10px rgb(255 176 32 / 90%);
+    animation: nplus-pax-pulse 1.2s ease-in-out infinite;
+  }
+
+  .nplus-pax-meta {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  .nplus-pax-top {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .nplus-pax-name {
+    font: 700 14px/1.3 var(--nplus-ui-font, "Meem"), "Meem", system-ui, sans-serif;
+  }
+
+  .nplus-pax-usage {
+    flex: 1;
+    min-width: 0;
+    font-size: 10.5px;
+    color: var(--nplus-text-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: end;
+  }
+
+  .nplus-pax-last {
+    font-size: 11.5px;
+    color: var(--nplus-text-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+}
+
+/* status line (box + popup header): muse.ai lightning icon + text,
+   colored by tone; busy pulses amber */
+.nplus-pax-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--nplus-text-soft, rgb(140 140 155));
+  white-space: nowrap;
+
+  .nplus-pax-status-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+  }
+
+  .nplus-pax-status-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &[data-tone="success"] .nplus-pax-status-icon {
+    color: rgb(52 199 123);
+    filter: drop-shadow(0 0 5px rgb(52 199 123 / 55%));
+  }
+
+  &[data-tone="warning"] .nplus-pax-status-icon {
+    color: rgb(255 176 32);
+    filter: drop-shadow(0 0 5px rgb(255 176 32 / 55%));
+  }
+
+  &[data-tone="error"] .nplus-pax-status-icon {
+    color: rgb(255 84 84);
+    filter: drop-shadow(0 0 5px rgb(255 84 84 / 55%));
+  }
+
+  &[busy] {
+    color: rgb(255 176 32);
+
+    .nplus-pax-status-icon {
+      color: rgb(255 176 32);
+      animation: nplus-pax-pulse 1.2s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes nplus-pax-pulse {
+  50% {
+    scale: 1.35;
+  }
+}
+
+/* collapsed sidebar: avatar + status dot only, centered */
+:root:not([zen-sidebar-expanded="true"]) #nplus-pax-row {
+  justify-content: center;
+  margin-inline: 4px;
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+
+  .nplus-pax-meta {
+    display: none;
+  }
+
+  .nplus-pax-avatar {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* ---- backdrop ---- */
+#nplus-pax-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482399;
+  background: rgb(8 8 14 / 45%);
+  backdrop-filter: blur(14px) saturate(140%);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  -moz-window-dragging: no-drag;
+
+  &[open] {
+    opacity: 1;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* ---- big centered popup ---- */
+#nplus-pax {
+  --pax-accent: color-mix(in oklch, var(--nplus-accent) 55%, #8b7bff);
+  --pax-ink: light-dark(rgb(22 22 28), rgb(240 240 246));
+  --pax-soft: light-dark(rgb(22 22 28 / 55%), rgb(240 240 246 / 55%));
+  --pax-line: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 8%));
+  --pax-popup-w: 1100px;
+  --pax-popup-h: 88vh;
+
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 2147482400;
+  width: min(var(--pax-popup-w), 92vw);
+  height: min(var(--pax-popup-h), 92vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  overflow: hidden;
+  color: var(--pax-ink);
+  background:
+    radial-gradient(120% 50% at 50% -10%, color-mix(in srgb, var(--pax-accent) 22%, transparent), transparent 62%),
+    light-dark(rgb(248 248 251 / 90%), rgb(18 18 24 / 92%));
+  backdrop-filter: blur(50px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 90%), rgb(255 255 255 / 7%)),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 11%)),
+    0 60px 140px -40px rgb(0 0 0 / 70%),
+    0 0 90px -40px var(--pax-accent);
+  font-family: var(--nplus-ui-font, "Meem"), "Meem", system-ui, sans-serif;
+  opacity: 0;
+  translate: 0 26px;
+  scale: 0.94;
+  transition:
+    opacity 0.24s ease,
+    translate 0.45s var(--nplus-ease-spring),
+    scale 0.45s var(--nplus-ease-spring);
+  -moz-window-dragging: no-drag;
+
+  &[open] {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  .pax-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px 10px;
+    border-bottom: 0.5px solid var(--pax-line);
+  }
+
+  .pax-head-avatar {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 16%)),
+      0 4px 14px -6px var(--pax-accent);
+
+    svg,
+    img,
+    video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .pax-avatar-still,
+    .pax-avatar-video {
+      position: absolute;
+      inset: 0;
+    }
+
+    .pax-avatar-video {
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .pax-avatar-video.on {
+      opacity: 1;
+    }
+  }
+
+  .pax-title-box {
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .pax-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .pax-sub {
+    font-size: 11px;
+    color: var(--pax-soft);
+  }
+
+  .pax-head-usage {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    color: var(--pax-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: end;
+  }
+
+  .pax-icon-btn {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--pax-ink);
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.18s ease;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      background: currentColor;
+      mask: var(--ico) center / 16px no-repeat;
+      opacity: 0.8;
+    }
+
+    &:hover {
+      background: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 9%));
+    }
+  }
+
+  .pax-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    background: light-dark(rgb(255 255 255 / 55%), rgb(10 10 14 / 55%));
+  }
+
+  .pax-browser {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* corner drag handle (popup is centered, so size grows both ways) */
+  .pax-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 22px;
+    height: 22px;
+    cursor: nwse-resize;
+    z-index: 2;
+  }
+}
