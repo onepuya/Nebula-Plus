@@ -1,11 +1,35 @@
-/* ---------------- Pax box + big chat popup ----------------
+/* ---------------- Pax box + right-side glass panel ----------------
    Always-visible box in the tab sidebar (above clock/media dock):
    exact muse.ai avatar, usage, last message, working indicator.
-   Click opens a big centered glass popup with the full muse.ai chat.
-   Same glass language as assistant.css, accent nudged violet. */
+   Click opens a right-side sidebar panel (no centered popup, no
+   backdrop) with the full muse.ai chat: transparent glass so Zen's
+   own glass shows through, Meem everywhere in Pax chrome. */
+
+/* Meem, bundled (Puya's files); system Meem wins if installed */
+@font-face {
+  font-family: "Meem";
+  src: local("Meem"), url("../assets/fonts/Meem-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Meem";
+  src: local("Meem Medium"), url("../assets/fonts/Meem-Medium.ttf") format("truetype");
+  font-weight: 500;
+}
+@font-face {
+  font-family: "Meem";
+  src: local("Meem SemiBold"), url("../assets/fonts/Meem-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Meem";
+  src: local("Meem Bold"), url("../assets/fonts/Meem-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
 
 /* ---- sidebar box ---- */
 #nplus-pax-row {
+  font-family: "Meem", system-ui, sans-serif;
   --pax-accent: color-mix(in oklch, var(--nplus-accent) 55%, #8b7bff);
 
   display: flex;
@@ -107,7 +131,7 @@
   }
 
   .nplus-pax-name {
-    font: 700 14px/1.3 var(--nplus-ui-font, "Meem"), "Meem", system-ui, sans-serif;
+    font: 700 14px/1.3 "Meem", system-ui, sans-serif;
   }
 
   .nplus-pax-usage {
@@ -132,9 +156,10 @@
 
 }
 
-/* status line (box + popup header): muse.ai lightning icon + text,
+/* status line (box + panel header): muse.ai lightning icon + text,
    colored by tone; busy pulses amber */
 .nplus-pax-status {
+  font-family: "Meem", system-ui, sans-serif;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -208,69 +233,44 @@
   }
 }
 
-/* ---- backdrop ---- */
-#nplus-pax-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 2147482399;
-  background: rgb(8 8 14 / 45%);
-  backdrop-filter: blur(14px) saturate(140%);
-  opacity: 0;
-  transition: opacity 0.28s ease;
-  -moz-window-dragging: no-drag;
-
-  &[open] {
-    opacity: 1;
-  }
-
-  &[hidden] {
-    display: none;
-  }
-}
-
-/* ---- big centered popup ---- */
+/* ---- right-side glass sidebar panel ---- */
 #nplus-pax {
   --pax-accent: color-mix(in oklch, var(--nplus-accent) 55%, #8b7bff);
   --pax-ink: light-dark(rgb(22 22 28), rgb(240 240 246));
   --pax-soft: light-dark(rgb(22 22 28 / 55%), rgb(240 240 246 / 55%));
   --pax-line: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 8%));
-  --pax-popup-w: 1100px;
-  --pax-popup-h: 88vh;
+  --pax-panel-w: 480px;
 
   position: fixed;
-  inset: 0;
-  margin: auto;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
   z-index: 2147482400;
-  width: min(var(--pax-popup-w), 92vw);
-  height: min(var(--pax-popup-h), 92vh);
+  width: min(var(--pax-panel-w), 94vw);
   display: flex;
   flex-direction: column;
-  border-radius: 26px;
+  border-radius: 20px;
   overflow: hidden;
   color: var(--pax-ink);
-  background:
-    radial-gradient(120% 50% at 50% -10%, color-mix(in srgb, var(--pax-accent) 22%, transparent), transparent 62%),
-    light-dark(rgb(248 248 251 / 90%), rgb(18 18 24 / 92%));
-  backdrop-filter: blur(50px) saturate(190%);
+  /* colorless glass: no solid fill, Zen's glass shows through */
+  background: transparent;
+  backdrop-filter: blur(30px) saturate(160%);
   box-shadow:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / 90%), rgb(255 255 255 / 7%)),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 50%), rgb(255 255 255 / 7%)),
     0 0 0 0.5px light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 11%)),
-    0 60px 140px -40px rgb(0 0 0 / 70%),
-    0 0 90px -40px var(--pax-accent);
-  font-family: var(--nplus-ui-font, "Meem"), "Meem", system-ui, sans-serif;
+    -24px 0 60px -30px rgb(0 0 0 / 55%),
+    0 0 70px -40px var(--pax-accent);
+  font-family: "Meem", system-ui, sans-serif;
   opacity: 0;
-  translate: 0 26px;
-  scale: 0.94;
+  translate: calc(100% + 16px) 0;
   transition:
     opacity 0.24s ease,
-    translate 0.45s var(--nplus-ease-spring),
-    scale 0.45s var(--nplus-ease-spring);
+    translate 0.5s var(--nplus-ease-spring);
   -moz-window-dragging: no-drag;
 
   &[open] {
     opacity: 1;
     translate: 0 0;
-    scale: 1;
   }
 
   &[hidden] {
@@ -282,6 +282,7 @@
     align-items: center;
     gap: 10px;
     padding: 12px 16px 10px;
+    background: transparent;
     border-bottom: 0.5px solid var(--pax-line);
   }
 
@@ -376,23 +377,24 @@
     flex: 1;
     display: flex;
     min-height: 0;
-    background: light-dark(rgb(255 255 255 / 55%), rgb(10 10 14 / 55%));
+    background: transparent;
   }
 
   .pax-browser {
     flex: 1;
     min-width: 0;
     min-height: 0;
+    background: transparent;
   }
 
-  /* corner drag handle (popup is centered, so size grows both ways) */
+  /* drag the left edge to resize (width persists) */
   .pax-resize {
     position: absolute;
-    right: 0;
+    left: 0;
+    top: 0;
     bottom: 0;
-    width: 22px;
-    height: 22px;
-    cursor: nwse-resize;
+    width: 8px;
+    cursor: ew-resize;
     z-index: 2;
   }
 }

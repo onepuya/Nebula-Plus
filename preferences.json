@@ -893,7 +893,7 @@
   {
     "type": "checkbox",
     "property": "nplus-pax",
-    "label": "Pax box in the sidebar: avatar, usage & last message; click for the big Muse (muse.ai) chat popup (Ctrl+Shift+P)",
+    "label": "Pax box in the sidebar: avatar, usage & last message; click for the right-side Muse (muse.ai) chat panel (Ctrl+Shift+P)",
     "margin": "12px 0",
     "defaultValue": true
   },

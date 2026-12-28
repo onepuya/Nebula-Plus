@@ -3,8 +3,8 @@
 Pax (Muse, muse.ai) living inside your Zen Browser — redesigned
 2026-12-28 per your direction: **browser-only, Pax Desktop dropped.**
 Instead of the Gemini thing, the left sidebar always carries a dedicated
-Pax box; clicking it opens a big animated popup with the full chat.
-Not pushed to GitHub; only in this local clone until you say so.
+Pax box; clicking it opens a right-side glass sidebar panel with the
+full chat (changed 2026-12-28: no centered popup anymore).
 
 ## What you got
 
@@ -14,20 +14,28 @@ Not pushed to GitHub; only in this local clone until you say so.
   dot (green idle, pulsing amber while Pax is working), "Pax", usage line,
   last-message preview (2 lines), and a «در حال کار…» indicator when a
   task/stream is running. Collapsed sidebar → avatar + dot only.
-- **Big chat popup**: click the box or **Ctrl+Shift+P** (every Ctrl+Alt
-  letter was taken) → centered glass popup springs in
-  (`--nplus-ease-spring`, scale 0.94→1, backdrop blur/dim) at
-  min(1100px, 92vw) × 88vh with the **full muse.ai chat, all features**.
-  Header: avatar, name, usage, reload, open-in-tab, close. Drag the
-  bottom-right corner to resize; size is remembered
-  (`nplus-pax-popup-w/h`). Esc, backdrop click, the box, or ✕ closes it.
+- **Right-side chat panel**: click the box or **Ctrl+Shift+P** (every
+  Ctrl+Alt letter was taken) → a sidebar panel slides in from the right
+  edge (`--nplus-ease-spring`), full height with 8px margin/radius,
+  default 480px wide, **transparent colorless glass** (backdrop blur +
+  saturate, no solid fill) so Zen's own glass shows through, **Meem**
+  font in the panel chrome (bundled in `nebula/plus/assets/fonts/`,
+  system Meem wins if installed). No backdrop dimming — it's a sidebar,
+  not a modal. **Full muse.ai chat, all features.** Header: avatar,
+  name, usage, reload, open-in-tab, close. Drag the panel's **left
+  edge** to resize (320–900px); width is remembered
+  (`nplus-pax-panel-w`). Esc, the box again, or ✕ closes it. The frame
+  script also best-effort injects transparent html/body background +
+  Meem into the muse.ai page (guarded to html/body only so chat
+  surfaces stay readable; unverified in real Zen — the page may still
+  paint its own background).
 - **Stays alive hidden**: the web view is created on first open and kept
   loaded, so streaming replies and running tasks finish while closed —
   and the box keeps updating from it.
 - **Selection bubble**: «از Pax بپرس» copies selected text (+ title/URL),
-  opens the popup, toast tells you to paste (Ctrl+V). No prefill API
+  opens the panel, toast tells you to paste (Ctrl+V). No prefill API
   exists that we can rely on; none was invented.
-- **Command palette** (Ctrl+K): "Pax (Muse)" toggles the popup.
+- **Command palette** (Ctrl+K): "Pax (Muse)" toggles the panel.
 - **Toggle**: Settings → Nebula Plus → 🧭 Sidebar & islands → Pax box
   (`nplus-pax`, default on).
 
@@ -46,10 +54,10 @@ Not pushed to GitHub; only in this local clone until you say so.
   `chrome://sine/content/Nebula/nebula/plus/assets/pax/…`, the same
   asset path plus-orb uses) over the still poster, crossfading on
   state change: **idle** normally, **working** while busy is detected
-  in the muse.ai DOM, **waking** once in the popup header on open,
+  in the muse.ai DOM, **waking** once in the panel header on open,
   then back to idle/working. Dark/light set follows
   `prefers-color-scheme` live. Playback pauses when the sidebar is
-  collapsed with the popup closed, or the window is hidden; it resumes
+  collapsed with the panel closed, or the window is hidden; it resumes
   when visible. `nplus-pax-anim` off (Settings → Nebula Plus →
   Sidebar & islands → "Animate Pax's avatar") = `still.webp` only.
   `making`/`milestone` are bundled for future states, not wired yet.
@@ -68,8 +76,8 @@ Not pushed to GitHub; only in this local clone until you say so.
   plus-assistant uses for Gemini), polled every 15s and on open/close.
   Values cache in `nplus-pax-usage` / `nplus-pax-status` /
   `nplus-pax-last` prefs, so the box shows last-known state before the
-  popup is first opened after restart. The status line (sidebar box +
-  popup header) shows muse.ai's own lightning-in-circle icon + status
+  panel is first opened after restart. The status line (sidebar box +
+  panel header) shows muse.ai's own lightning-in-circle icon + status
   text, tone-colored (success green / warning amber / error red);
   busy pulses amber, and busy drives the avatar idle↔working switch.
 - **Selectors**: usage, status, avatar and last message are **verified from the real DOM**
@@ -82,7 +90,7 @@ Not pushed to GitHub; only in this local clone until you say so.
   «—»: multiple copies of the element exist and the first match was not
   the live one, so all candidates are now scored — tone +2, visible +2,
   non-empty text +1 — and the best wins; retry polls at 2s/5s/10s after
-  popup load cover late mounting), and busy derives from the
+  panel load cover late mounting), and busy derives from the
   status text (`working|thinking|running|busy|generating` vs
   `connected|idle|ready`) with stop/cancel-button / `[aria-busy=true]`
   as fallback; avatar extraction (fallback only) is
@@ -110,7 +118,7 @@ Top-level XUL `<browser type="content" remote="true">` — the mechanism
 Zen's own web panels use, **not an iframe**, so X-Frame-Options /
 frame-ancestors don't apply. Honest limits until you run it:
 
-- If muse.ai auth refuses the popup context, log in once via the
+- If muse.ai auth refuses the panel context, log in once via the
   header's open-in-tab button (same profile/cookies), then reopen.
 - Esc / Ctrl+Shift+P may not reach chrome while focus is inside the
   muse.ai page; backdrop click, the box, and ✕ always work.
@@ -136,23 +144,23 @@ loader list in `plus-core.uc.js` picks the module up, no Sine reinstall.
 
 1. Restart Zen → Pax box above clock/player, **avatar already moving**
    (local idle.mp4, no login needed) + «—» usage until first poll.
-2. Click box → big popup springs in, header avatar plays **waking**
+2. Click box → right panel slides in, header avatar plays **waking**
    once then settles; muse.ai loads, log in if asked.
 3. Close, wait a few seconds → usage line + last message preview fill
    in (if any stays «—», see selectors note). Collapse sidebar →
    avatar pauses; expand → resumes.
-4. Send Pax something long, close popup mid-stream → dot turns amber,
+4. Send Pax something long, close panel mid-stream → dot turns amber,
    «در حال کار…» shows and the box avatar switches to **working.mp4**;
    when done it crossfades back to idle. Reopen → reply finished.
 5. Ctrl+Shift+P toggles; Esc and backdrop click close; drag corner →
    size sticks after restart.
-6. Select text → «از Pax بپرس» → popup opens, Ctrl+V pastes + source.
+6. Select text → «از Pax بپرس» → panel opens, Ctrl+V pastes + source.
 7. Ctrl+K → "Pax" → toggles. Collapse sidebar → avatar + dot only.
 
 ## Files changed
 
-- `js/plus/plus-pax.uc.js` — module: box, popup, frame-script reader
-- `nebula/plus/modules/pax.css` — box + backdrop + popup glass/spring
+- `js/plus/plus-pax.uc.js` — module: box, right panel, frame-script reader
+- `nebula/plus/modules/pax.css` — box + right glass panel/spring + Meem @font-face
 - `nebula/plus/plus.css` — imports pax.css
 - `js/plus/plus-core.uc.js` — loader entry + pref defaults
 - `js/plus/plus-bubble.uc.js` — «از Pax بپرس» button

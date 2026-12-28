@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           plus-pax.uc.js
-// @description    Nebula Plus Pax: Muse (muse.ai) box in the sidebar + big chat popup
+// @description    Nebula Plus Pax: Muse (muse.ai) box in the sidebar + right-side glass chat panel
 // ==/UserScript==
 
 // How it works
@@ -9,16 +9,20 @@
 //   last-message preview and a working indicator. Collapsed sidebar keeps
 //   avatar + status dot only. It sits above the clock / media dock, not
 //   buried under them.
-// - Clicking the box (or Ctrl+Shift+P) opens a big centered glass popup
-//   with spring animation and backdrop blur: the full muse.ai chat in a
-//   top-level <browser> element (same mechanism as Zen web panels, not an
-//   iframe, so X-Frame-Options does not apply). Esc / backdrop click /
-//   the box again closes it. The web view stays loaded while hidden, so
+// - Clicking the box (or Ctrl+Shift+P) opens a right-side sidebar panel
+//   (Puya's decision 2026-12-28, no centered popup, no backdrop): it
+//   slides in from the right edge with spring easing, transparent glass
+//   (backdrop blur, no solid fill) so Zen's own glass shows through,
+//   Meem font in the panel chrome. Drag its left edge to resize
+//   (nplus-pax-panel-w, 320-900). Esc / close button / the box again
+//   closes it. The full muse.ai chat lives in a top-level <browser>
+//   element (same mechanism as Zen web panels, not an iframe, so
+//   X-Frame-Options does not apply) and stays loaded while hidden, so
 //   streaming replies and running tasks keep going.
-// - Avatar, usage, last message and busy state are read from the popup's
+// - Avatar, usage, last message and busy state are read from the panel's
 //   own muse.ai DOM by a small frame script (same pattern as the Gemini
 //   assistant driver) and cached in prefs, so the box shows the last
-//   known values before the popup is first opened. muse.ai is not
+//   known values before the panel is first opened. muse.ai is not
 //   publicly reachable without auth (403), so there is no public avatar
 //   URL to bundle: the exact avatar is extracted at runtime after login,
 //   with the inline SVG mark as fallback until then. No host except
@@ -27,7 +31,7 @@
 //   avatars are one WebP still + a short MP4 per state (idle, working,
 //   making, waking, milestone; dark + light sets). The box/header
 //   avatar is a muted looping <video>: idle normally, working while
-//   busy (detected from the muse.ai DOM), waking once in the popup
+//   busy (detected from the muse.ai DOM), waking once in the panel
 //   header on open. Theme follows prefers-color-scheme. Paused when
 //   not visible; nplus-pax-anim off = still.webp. Runtime extraction
 //   from the muse.ai DOM (verified selectors, Puya 2026-12-28) is
@@ -38,7 +42,7 @@
 //   groupable-bubble agent bubble, .prose text). All four box data
 //   points verified from the real DOM. See PAX-IN-NEBULA.md.
 // - "Ask Pax" in the selection bubble copies the text and opens the
-//   popup: muse.ai has no prefill URL we can rely on, paste is honest.
+//   panel: muse.ai has no prefill URL we can rely on, paste is honest.
 
 (function () {
   "use strict";
@@ -48,8 +52,7 @@
 
   NP.DEFAULTS["nplus-pax"] = true;
   NP.DEFAULTS["nplus-pax-anim"] = true;
-  NP.DEFAULTS["nplus-pax-popup-w"] = 1100;
-  NP.DEFAULTS["nplus-pax-popup-h"] = 0; // 0 = 88vh
+  NP.DEFAULTS["nplus-pax-panel-w"] = 480; // right sidebar width, drag left edge
   NP.DEFAULTS["nplus-pax-avatar"] = "";
   NP.DEFAULTS["nplus-pax-usage"] = "";
   NP.DEFAULTS["nplus-pax-last"] = "";
@@ -90,7 +93,7 @@
     </svg>`;
 
   // ---------- frame script (ASCII only: it travels as a data: URL) ----------
-  // Runs inside the popup's muse.ai page. Chrome polls it; it only reads.
+  // Runs inside the panel's muse.ai page. Chrome polls it; it only reads.
   // Selector lists are best-effort: first hit wins, empty means "unknown".
   const STATE_READER = `
     (function () {
@@ -240,6 +243,19 @@
         return [...d().querySelectorAll("button[aria-label]")].some((b) =>
           /stop|cancel/i.test(b.getAttribute("aria-label")));
       };
+      // Glass: best-effort transparent page background so Zen's glass
+      // shows through the panel; Meem for page text if installed.
+      // Guarded to html/body only, chat surfaces keep their own fills
+      // so text stays readable. Unverified in real Zen.
+      try {
+        if (!d().getElementById("nplus-pax-glass")) {
+          const st = d().createElement("style");
+          st.id = "nplus-pax-glass";
+          st.textContent = "html,body{background:transparent !important}" +
+            "body{font-family:Meem,system-ui,sans-serif !important}";
+          (d().head || d().documentElement).appendChild(st);
+        }
+      } catch (e) { /* non-fatal */ }
       addMessageListener("nplus:pax:read", () => {
         try {
           const st = status();
@@ -301,13 +317,13 @@
       this.placeObs = new MutationObserver(() => this.place());
       this.placeObs.observe(foot.parentElement, { childList: true });
 
-      // ---- big centered popup ----
+      // ---- right-side glass sidebar panel ----
       const iconBtn = (cls, title, url, fn) => {
         const b = NP.html("button", { class: `pax-icon-btn ${cls}`, title, onclick: fn });
         b.style.setProperty("--ico", `url("${url}")`);
         return b;
       };
-      this.popup = NP.html("div", { id: "nplus-pax", hidden: "true" }, [
+      this.panel = NP.html("div", { id: "nplus-pax", hidden: "true" }, [
         NP.html("div", { class: "pax-head" }, [
           NP.html("div", { class: "pax-head-avatar" }),
           NP.html("div", { class: "pax-title-box" }, [
@@ -325,19 +341,17 @@
         NP.html("div", { class: "pax-body" }),
         NP.html("div", { class: "pax-resize", title: "Drag to resize" }),
       ]);
-      this.backdrop = NP.html("div", { id: "nplus-pax-backdrop", hidden: "true" });
-      this.backdrop.addEventListener("click", () => this.close());
-      document.body.append(this.backdrop, this.popup);
-      this.body = this.popup.querySelector(".pax-body");
+      document.body.append(this.panel);
+      this.body = this.panel.querySelector(".pax-body");
       for (const icon of document.querySelectorAll(
         "#nplus-pax-row .nplus-pax-status-icon, #nplus-pax .nplus-pax-status-icon"))
         icon.innerHTML = STATUS_ICON;
-      this.applySize(NP.prefs.get("nplus-pax-popup-w"), NP.prefs.get("nplus-pax-popup-h"));
-      this.dragResize(this.popup.querySelector(".pax-resize"));
+      this.applySize(NP.prefs.get("nplus-pax-panel-w"));
+      this.dragResize(this.panel.querySelector(".pax-resize"));
       this.render();
 
       this.onKey = (e) => {
-        if (e.key === "Escape" && !this.popup.hidden) this.close();
+        if (e.key === "Escape" && !this.panel.hidden) this.close();
       };
       window.addEventListener("keydown", this.onKey, true);
       this.offKey = NP.hotkey?.("ctrl+shift+p", () => this.toggle());
@@ -368,7 +382,7 @@
     },
 
     // Real local avatar MP4s: idle normally, working while busy,
-    // waking once in the popup header on open. Dark/light set follows
+    // waking once in the panel header on open. Dark/light set follows
     // prefers-color-scheme. still.webp is the poster and the
     // nplus-pax-anim-off face; runtime-extracted avatar / SVG mark
     // only if the local assets fail to load.
@@ -438,7 +452,7 @@
       this.syncPlayback();
     },
 
-    // Play only while visible: sidebar box expanded or popup open,
+    // Play only while visible: sidebar box expanded or panel open,
     // module + animation prefs on, window visible.
     syncPlayback() {
       const base = NP.prefs.get("nplus-pax") &&
@@ -447,7 +461,7 @@
         document.documentElement.getAttribute("zen-sidebar-expanded") === "true";
       const jobs = [
         [this.box?.querySelector(".nplus-pax-avatar"), base && expanded],
-        [this.popup?.querySelector(".pax-head-avatar"), base && !this.popup.hidden],
+        [this.panel?.querySelector(".pax-head-avatar"), base && !this.panel.hidden],
       ];
       for (const [el, want] of jobs) {
         const video = el?._paxVideo;
@@ -459,10 +473,10 @@
 
     render() {
       this.renderAvatar(this.box.querySelector(".nplus-pax-avatar"));
-      this.renderAvatar(this.popup.querySelector(".pax-head-avatar"), true);
+      this.renderAvatar(this.panel.querySelector(".pax-head-avatar"), true);
       const usage = this.state.usage || "—";
       this.box.querySelector(".nplus-pax-usage").textContent = usage;
-      this.popup.querySelector(".pax-head-usage").textContent = usage;
+      this.panel.querySelector(".pax-head-usage").textContent = usage;
       this.box.querySelector(".nplus-pax-last").textContent =
         this.state.last || "همیشه اینجام 🫪";
       // Status line: verified muse.ai status + lightning icon, tone
@@ -473,7 +487,7 @@
       const statusText = this.state.status ||
         (this.state.busy ? "در حال کار…" : "—");
       for (const line of [this.box.querySelector(".nplus-pax-status"),
-                          this.popup.querySelector(".nplus-pax-status")]) {
+                          this.panel.querySelector(".nplus-pax-status")]) {
         if (!line) continue;
         line.dataset.tone = tone;
         line.toggleAttribute("busy", this.state.busy);
@@ -540,11 +554,9 @@
     open() {
       if (!NP.prefs.get("nplus-pax")) return;
       this.ensureBrowser();
-      this.backdrop.hidden = false;
-      this.popup.hidden = false;
-      this.popup.getBoundingClientRect(); // flush, so the spring runs
-      this.backdrop.setAttribute("open", "true");
-      this.popup.setAttribute("open", "true");
+      this.panel.hidden = false;
+      this.panel.getBoundingClientRect(); // flush, so the spring runs
+      this.panel.setAttribute("open", "true");
       this.box.setAttribute("open", "true");
       this.waking = true; // header avatar wakes up, then settles
       this.render();
@@ -553,22 +565,18 @@
     },
 
     close() {
-      this.backdrop.removeAttribute("open");
-      this.popup.removeAttribute("open");
+      this.panel.removeAttribute("open");
       this.box.removeAttribute("open");
       setTimeout(() => {
-        if (!this.popup.hasAttribute("open")) {
-          this.popup.hidden = true;
-          this.backdrop.hidden = true;
-        }
-      }, 320);
+        if (!this.panel.hasAttribute("open")) this.panel.hidden = true;
+      }, 420);
       this.poll(); // refresh box with whatever just happened
-      // popup closing: header video pauses once hidden
-      setTimeout(() => this.syncPlayback(), 340);
+      // panel closing: header video pauses once hidden
+      setTimeout(() => this.syncPlayback(), 440);
     },
 
     toggle() {
-      this.popup.hidden ? this.open() : this.close();
+      this.panel.hasAttribute("open") ? this.close() : this.open();
     },
 
     openInTab() {
@@ -592,27 +600,23 @@
       });
     },
 
-    applySize(w, h) {
-      const width = Math.min(1600, Math.max(560, Number(w) || 1100));
-      const height = Number(h) > 0 ? Math.min(1400, Math.max(420, Number(h))) : 0;
-      this.popup.style.setProperty("--pax-popup-w", `${width}px`);
-      this.popup.style.setProperty("--pax-popup-h", height ? `${height}px` : "88vh");
-      return { width, height };
+    applySize(w) {
+      const width = Math.min(900, Math.max(320, Number(w) || 480));
+      this.panel.style.setProperty("--pax-panel-w", `${width}px`);
+      return width;
     },
 
+    // Drag the panel's left edge; width persists in nplus-pax-panel-w.
     dragResize(handle) {
       handle.addEventListener("mousedown", (e) => {
         e.preventDefault();
-        const r = this.popup.getBoundingClientRect();
-        const move = (ev) =>
-          this.applySize(r.width + (ev.clientX - e.clientX) * 2,
-                         r.height + (ev.clientY - e.clientY) * 2);
+        const right = this.panel.getBoundingClientRect().right;
+        const move = (ev) => this.applySize(right - ev.clientX);
         const up = () => {
           window.removeEventListener("mousemove", move, true);
           window.removeEventListener("mouseup", up, true);
-          const rect = this.popup.getBoundingClientRect();
-          NP.prefs.set("nplus-pax-popup-w", Math.round(rect.width));
-          NP.prefs.set("nplus-pax-popup-h", Math.round(rect.height));
+          NP.prefs.set("nplus-pax-panel-w",
+            Math.round(this.panel.getBoundingClientRect().width));
         };
         window.addEventListener("mousemove", move, true);
         window.addEventListener("mouseup", up, true);
@@ -629,8 +633,7 @@
       this.themeMq?.removeEventListener?.("change", this.onTheme);
       this.browser?.messageManager.removeMessageListener("nplus:pax:state", this.onState);
       this.box?.remove();
-      this.popup?.remove();
-      this.backdrop?.remove();
+      this.panel?.remove();
       delete NP.pax;
     },
   });
