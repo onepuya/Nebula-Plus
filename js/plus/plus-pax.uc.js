@@ -12,11 +12,17 @@
 // - Clicking the box (or Ctrl+Shift+P) opens a right-side sidebar panel
 //   (Puya's decision 2026-12-28, no centered popup, no backdrop, and
 //   NO overlay: like Chrome side panels it sits beside the tab and
-//   shrinks the web content area). It is inserted in-flow as a flex
-//   sibling after #zen-tabbox-wrapper; opening animates its width so
-//   the tab smoothly narrows. If that container is missing/not a
-//   horizontal flex row at runtime it falls back to a fixed overlay
-//   so it never breaks. Transparent glass
+//   shrinks the web content area). Verified live Zen 1.28b DOM
+//   (2026-12-28, Marionette): #zen-appcontent-wrapper is a vbox
+//   (column) holding #zen-tabbox-wrapper, which is flex-direction:row
+//   and holds #tabbrowser-tabbox followed by Firefox's native AI
+//   sidebar (#ai-window-splitter + #ai-window-box). So the panel is
+//   inserted in-flow INSIDE #zen-tabbox-wrapper, after
+//   #tabbrowser-tabbox (and after the native AI box when present, so
+//   Pax is rightmost) — mirroring the native side-panel pattern.
+//   Opening animates its width so the tab smoothly narrows. If that
+//   anchor is missing/not a horizontal flex row at runtime it falls
+//   back to a fixed overlay so it never breaks. Transparent glass
 //   (backdrop blur, no solid fill) so Zen's own glass shows through,
 //   Meem font in the panel chrome. Drag its left edge to resize
 //   (nplus-pax-panel-w, 320-900). Esc / close button / the box again
@@ -556,17 +562,25 @@
       if (changed) this.render();
     },
 
-    // In-flow mount: panel becomes a flex sibling AFTER the tab
-    // content (#zen-tabbox-wrapper in Zen, #tabbrowser-tabbox /
-    // #appcontent in stock Firefox), so opening it shrinks the web
-    // area instead of overlaying it (Chrome side-panel behavior).
+    // In-flow mount: panel becomes a flex sibling beside the tab
+    // content, so opening it shrinks the web area instead of
+    // overlaying it (Chrome side-panel behavior).
+    // Verified live Zen 1.28b DOM (2026-12-28): #zen-tabbox-wrapper
+    // is flex-direction:row and holds #tabbrowser-tabbox, then the
+    // native AI sidebar (#ai-window-splitter + #ai-window-box).
+    // Anchoring after #zen-tabbox-wrapper was wrong: its parent
+    // #zen-appcontent-wrapper is a column vbox, so the horizontal
+    // check failed and the panel overlaid the page. Anchor INSIDE
+    // #zen-tabbox-wrapper, after #tabbrowser-tabbox — and after the
+    // native AI box/splitter when present, so Pax stays rightmost
+    // (native AI box is left alone, never removed).
     // Only when the parent is a horizontal row (hbox / flex-row);
     // otherwise fall back to the fixed overlay in pax.css.
     mountPanel() {
-      if (this.panel.dataset.paxInflow === "true" && this.panel.isConnected) return;
-      const anchor = document.getElementById("zen-tabbox-wrapper") ||
-        document.getElementById("tabbrowser-tabbox") ||
-        document.getElementById("appcontent");
+      const tabbox = document.getElementById("tabbrowser-tabbox");
+      if (this.panel.dataset.paxInflow === "true" && this.panel.isConnected &&
+          tabbox && this.panel.parentElement === tabbox.parentElement) return;
+      const anchor = tabbox || document.getElementById("appcontent");
       const parent = anchor?.parentElement;
       if (anchor && parent) {
         const cs = getComputedStyle(parent);
@@ -575,7 +589,14 @@
           cs.display === "-moz-box";
         if (horizontal) {
           anchor.style.minWidth = "0"; // let the tab area actually shrink
-          anchor.after(this.panel);
+          // rightmost: after native AI sidebar pieces if they share
+          // our parent, else straight after the tabbox
+          let after = anchor;
+          for (const id of ["ai-window-splitter", "ai-window-box"]) {
+            const el = document.getElementById(id);
+            if (el && el.parentElement === parent) after = el;
+          }
+          after.after(this.panel);
           this.panel.dataset.paxInflow = "true";
           return;
         }

@@ -18,11 +18,18 @@ side-panel style).
   task/stream is running. Collapsed sidebar → avatar + dot only.
 - **Right-side chat panel**: click the box or **Ctrl+Shift+P** (every
   Ctrl+Alt letter was taken) → a sidebar panel opens beside the tab:
-  it is inserted in-flow after `#zen-tabbox-wrapper`, its width
-  animates 0 → `nplus-pax-panel-w`, and the web content area shrinks
-  to make room (never overlays the page). If that container is
-  missing or not a horizontal flex row, it falls back to a fixed
-  right overlay so it never breaks.
+  it is inserted in-flow inside `#zen-tabbox-wrapper`, after
+  `#tabbrowser-tabbox` (verified live Zen 1.28b DOM 2026-12-28:
+  `#zen-appcontent-wrapper` is a column vbox holding
+  `#zen-tabbox-wrapper`, a flex row holding `#tabbrowser-tabbox`
+  then Firefox's native AI sidebar `#ai-window-splitter` +
+  `#ai-window-box`; Pax mounts after those when present, rightmost,
+  mirroring the native side-panel pattern — anchoring after
+  `#zen-tabbox-wrapper` itself landed in the column parent and fell
+  back to overlay). Its width animates 0 → `nplus-pax-panel-w`, and
+  the web content area shrinks to make room (never overlays the
+  page). If that anchor is missing or not a horizontal flex row, it
+  falls back to a fixed right overlay so it never breaks.
   edge (`--nplus-ease-spring`), full height with 8px margin/radius,
   default 480px wide, **transparent colorless glass** (backdrop blur +
   saturate, no solid fill) so Zen's own glass shows through, **Meem**

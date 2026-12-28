@@ -2,10 +2,12 @@
    Always-visible box in the tab sidebar (above clock/media dock):
    exact muse.ai avatar, usage, last message, working indicator.
    Click opens a right-side sidebar panel (no centered popup, no
-   backdrop, NO overlay): in-flow flex sibling after the tab content
-   (#zen-tabbox-wrapper), so the web area shrinks beside it like a
-   Chrome side panel. Fixed-overlay styles below are only the
-   fallback when that container is not found. Transparent glass so
+   backdrop, NO overlay): in-flow flex sibling inside
+   #zen-tabbox-wrapper (flex row, verified live Zen 1.28b), after
+   #tabbrowser-tabbox / the native #ai-window-box, so the web area
+   shrinks beside it like a Chrome side panel. Fixed-overlay styles
+   below are only the fallback when that anchor is not found.
+   Transparent glass so
    Zen's own glass shows through, Meem everywhere in Pax chrome. */
 
 /* Meem, bundled (Puya's files); system Meem wins if installed */
