@@ -78,7 +78,11 @@ Not pushed to GitHub; only in this local clone until you say so.
   older `[class*=usage/quota]` / aria-label / leaf-text fallbacks after
   it); status is `span.text-body-status` — inner `span[title]` gives the
   text (e.g. "Connected"), the icon wrapper's `text-text-success` /
-  `-warning` / `-error` class gives the tone, and busy derives from the
+  `-warning` / `-error` class gives the tone (first real-Zen run showed
+  «—»: multiple copies of the element exist and the first match was not
+  the live one, so all candidates are now scored — tone +2, visible +2,
+  non-empty text +1 — and the best wins; retry polls at 2s/5s/10s after
+  popup load cover late mounting), and busy derives from the
   status text (`working|thinking|running|busy|generating` vs
   `connected|idle|ready`) with stop/cancel-button / `[aria-busy=true]`
   as fallback; avatar extraction (fallback only) is

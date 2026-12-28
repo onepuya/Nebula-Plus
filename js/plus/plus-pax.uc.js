@@ -201,16 +201,36 @@
         // Verified 2026-12-28: <span class="... text-body-status ...">
         //   <span class="... text-text-success"><svg lightning/></span>
         //   <span title="Connected">Connected</span></span>
-        const el = d().querySelector("span.text-body-status");
-        if (!el) return { status: "", tone: "" };
-        const label = el.querySelector("span[title]");
-        const text = ((label && label.getAttribute("title")) || txt(label) || txt(el)).slice(0, 80);
-        const icon = el.querySelector("[class*='text-text-']");
-        const cls = icon ? icon.className : "";
-        const tone = /text-text-success/.test(cls) ? "success"
-          : /text-text-warning/.test(cls) ? "warning"
-          : /text-text-(error|danger)/.test(cls) ? "error" : "";
-        return { status: text, tone };
+        // Real-Zen test same day: usage/last read fine but status stayed
+        // empty, so the FIRST match is not the live one (hidden/template
+        // copies exist). Score every candidate and take the best:
+        // tone class +2, visible +2, non-empty title/text +1.
+        const cands = [...d().querySelectorAll(
+          "span.text-body-status, [class*='text-body-status']")];
+        let best = null;
+        for (const el of cands) {
+          let text = "";
+          for (const n of el.querySelectorAll("[title]")) {
+            const t = (n.getAttribute("title") || "").trim();
+            if (t) { text = t; break; }
+          }
+          if (!text) text = txt(el);
+          text = text.slice(0, 80);
+          let tone = "";
+          for (const n of [el, ...el.querySelectorAll("[class*='text-text-']")]) {
+            const cls = typeof n.className === "string" ? n.className : "";
+            const m = cls.match(/text-text-(success|warning|error|danger)/);
+            if (m) { tone = m[1] === "danger" ? "error" : m[1]; break; }
+          }
+          const visible = !!(el.offsetParent || el.getClientRects().length);
+          const score = (tone ? 2 : 0) + (visible ? 2 : 0) + (text ? 1 : 0);
+          if (!best || score > best.score) best = { status: text, tone, score };
+        }
+        if (!best || !best.status) return { status: "", tone: "" };
+        if (!best.tone)
+          best.tone = /connected|idle|ready/i.test(best.status) ? "success"
+            : /working|thinking|running|busy|generating/i.test(best.status) ? "warning" : "";
+        return { status: best.status, tone: best.tone };
       };
       const busy = (st) => {
         // Verified status text first; DOM heuristics as fallback.
@@ -478,7 +498,12 @@
       this.browser = browser;
       this.onState = (msg) => this.applyState(msg.data || {});
       browser.messageManager.addMessageListener("nplus:pax:state", this.onState);
-      browser.addEventListener("load", () => this.poll(), true);
+      browser.addEventListener("load", () => {
+        this.poll();
+        // Status element can mount after usage/last; retry while empty.
+        for (const ms of [2000, 5000, 10000])
+          setTimeout(() => { if (!this.state.status) this.poll(); }, ms);
+      }, true);
       this.pollTimer = setInterval(() => this.poll(), 15_000);
       setTimeout(() => this.poll(), 2500);
       return browser;
